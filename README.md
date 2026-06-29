@@ -1,125 +1,132 @@
 # Arco
 
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/webrek/arco.svg?style=flat-square)](https://packagist.org/packages/webrek/arco)
-[![Total Downloads](https://img.shields.io/packagist/dt/webrek/arco.svg?style=flat-square)](https://packagist.org/packages/webrek/arco)
+[![Última versión](https://img.shields.io/github/v/tag/webrek/arco?sort=semver&label=versión&style=flat-square)](https://github.com/webrek/arco/releases)
 [![Tests](https://img.shields.io/github/actions/workflow/status/webrek/arco/tests.yml?branch=main&label=tests&style=flat-square)](https://github.com/webrek/arco/actions/workflows/tests.yml)
-[![PHP Version](https://img.shields.io/packagist/php-v/webrek/arco.svg?style=flat-square)](https://php.net)
-[![License](https://img.shields.io/packagist/l/webrek/arco.svg?style=flat-square)](LICENSE)
+[![PHP](https://img.shields.io/badge/php-%5E8.2-777bb4?style=flat-square)](https://php.net)
+[![Licencia](https://img.shields.io/github/license/webrek/arco?style=flat-square)](LICENSE)
 
-Track **ARCO data-subject requests** with their legal deadline, and keep an
-**append-only consent ledger** — the two things Mexico's LFPDPPP asks you to be
-able to show: that you answered rights requests on time, and that you can prove
-when and for what someone consented.
+Lleva el control de las **solicitudes de derechos ARCO** con su plazo legal y una
+**bitácora de consentimiento** de solo-agregado — las dos cosas que la LFPDPPP de
+México te pide poder demostrar: que respondiste las solicitudes a tiempo y que
+puedes probar cuándo y para qué te dieron consentimiento.
 
-A **framework-agnostic core** (depends only on PHP and
-[nesbot/carbon](https://github.com/briannesbitt/Carbon)) with an **optional
-Laravel bridge** — Eloquent storage, facades, migrations and a command — wired
-up automatically when you're on Laravel.
+Un **núcleo independiente de framework** (depende solo de PHP y de
+[nesbot/carbon](https://github.com/briannesbitt/Carbon)) con un **puente
+opcional para Laravel** — almacenamiento con Eloquent, *facades*, migraciones y
+un comando — que se conecta solo cuando trabajas en Laravel.
 
 ```php
 use Webrek\Arco\Laravel\Facades\{Arco, Consent};
 use Webrek\Arco\ArcoRight;
 
-$request = Arco::receive(ArcoRight::Acceso, $user);   // logged with its 20-business-day deadline
-Arco::complete($request, 'Información entregada.');
+$solicitud = Arco::receive(ArcoRight::Acceso, $user);   // registrada con su plazo de 20 días hábiles
+Arco::complete($solicitud, 'Información entregada.');
 
 Consent::grant($user, 'marketing', ['privacy_version' => 'v3', 'ip' => request()->ip()]);
 Consent::granted($user, 'marketing');   // true
 ```
 
-> This package gives you the **records and deadlines** compliance asks for. It
-> does not, by itself, make an organization compliant — that needs a privacy
-> notice, internal procedures and someone accountable.
+> Este paquete te da los **registros y los plazos** que el cumplimiento exige.
+> No vuelve "conforme" a una organización por sí solo — eso requiere un aviso de
+> privacidad, procedimientos internos y un responsable.
 
-## Install
+## Instalación
 
 ```bash
 composer require webrek/arco
 ```
 
-### On Laravel
+### En Laravel
 
-The service provider is auto-discovered. Publish and run the migrations:
+El *service provider* se descubre automáticamente. Publica y corre las
+migraciones:
 
 ```bash
 php artisan vendor:publish --tag=arco-migrations
 php artisan migrate
-php artisan vendor:publish --tag=arco-config   # optional: deadline, holidays, tables
+php artisan vendor:publish --tag=arco-config   # opcional: plazo, días festivos, tablas
 ```
 
-### Anywhere else
+### En cualquier otro lado
 
-There is no framework requirement. Construct the services with your own storage
-by implementing two interfaces — `Webrek\Arco\Contracts\ArcoRequestRepository`
-and `Webrek\Arco\Contracts\ConsentRepository`:
+No hay dependencia de framework. Construye los servicios con tu propio
+almacenamiento implementando dos interfaces —
+`Webrek\Arco\Contracts\ArcoRequestRepository` y
+`Webrek\Arco\Contracts\ConsentRepository`:
 
 ```php
 use Webrek\Arco\{ArcoService, ConsentService, ArcoRight, Subject};
 
-$arco = new ArcoService($yourRequestRepository, responseBusinessDays: 20);
-$request = $arco->receive(ArcoRight::Acceso, Subject::email('titular@example.com'));
+$arco = new ArcoService($tuRepositorioDeSolicitudes, responseBusinessDays: 20);
+$solicitud = $arco->receive(ArcoRight::Acceso, Subject::email('titular@example.com'));
 
-$consent = new ConsentService($yourConsentRepository);
+$consent = new ConsentService($tuRepositorioDeConsentimiento);
 $consent->grant(Subject::email('titular@example.com'), 'marketing');
 ```
 
-A subject is a `Subject` value object — `Subject::model($type, $id)`,
-`Subject::email($email)` or `Subject::anonymous()` — so nothing in the core
-knows about your ORM.
+El titular es un *value object* `Subject` — `Subject::model($tipo, $id)`,
+`Subject::email($correo)` o `Subject::anonymous()` — para que nada del núcleo
+conozca tu ORM.
 
-## ARCO requests
+## Solicitudes ARCO
 
-The four rights are an enum: `ArcoRight::Acceso`, `Rectificacion`,
-`Cancelacion`, `Oposicion`. Each request gets a `dueAt` — **20 business days**
-from receipt (LFPDPPP art. 32), skipping weekends and the holidays you
-configure.
+Los cuatro derechos son un *enum*: `ArcoRight::Acceso`, `Rectificacion`,
+`Cancelacion`, `Oposicion`. Cada solicitud recibe un `dueAt` — **20 días
+hábiles** desde su recepción (LFPDPPP art. 32), saltando fines de semana y los
+días festivos que configures.
 
 ```php
-$request->markInProgress();          // (entity) or Arco::markInProgress($request) (persisting)
-Arco::complete($request, 'Hecho.');  // or Arco::reject($request, 'No localizado.')
+$solicitud->markInProgress();           // (entidad) o Arco::markInProgress($solicitud) (persistiendo)
+Arco::complete($solicitud, 'Hecho.');   // o Arco::reject($solicitud, 'No localizado.')
 
-$request->isOverdue($now);
-Arco::pending();   // open requests, soonest deadline first
-Arco::overdue();   // the late ones
+$solicitud->isOverdue($ahora);
+Arco::pending();   // solicitudes abiertas, plazo más próximo primero
+Arco::overdue();   // las que ya están vencidas
 ```
 
 ```bash
-php artisan arco:pending            # the open queue
-php artisan arco:pending --overdue  # only the late ones
+php artisan arco:pending            # la cola de solicitudes abiertas
+php artisan arco:pending --overdue  # solo las vencidas
 ```
 
-`ArcoRequestReceived` and `ArcoRequestResolved` events fire on each step.
+Los eventos `ArcoRequestReceived` y `ArcoRequestResolved` se disparan en cada
+paso.
 
-### Holidays
+### Días festivos
 
-The deadline skips weekends automatically. Mexico's statutory rest days shift
-year to year, so list the concrete dates you observe in config:
+El plazo salta los fines de semana automáticamente. Los días de descanso
+obligatorio en México cambian de fecha cada año, así que lista las fechas
+concretas que observes en la configuración:
 
 ```php
 'response_business_days' => 20,
 'holidays' => ['2026-01-01', '2026-02-02', '2026-03-16', '2026-05-01'],
 ```
 
-## Consent ledger
+## Bitácora de consentimiento
 
-Consent is recorded as an **append-only** series of events — a grant and a later
-revocation are two rows, never an update — so the full history stays as
-evidence. The latest event for a `(subject, purpose)` is the current state.
+El consentimiento se registra como una serie de eventos de **solo-agregado** —
+un otorgamiento y una revocación posterior son dos renglones, nunca una
+actualización — para que el historial completo quede como evidencia. El último
+evento de un par `(titular, finalidad)` es el estado actual.
 
 ```php
 Consent::grant($user, 'marketing', [
     'privacy_version' => 'v3',
-    'source' => 'signup-form',
+    'source' => 'formulario-registro',
     'ip' => request()->ip(),
     'user_agent' => request()->userAgent(),
 ]);
 
 Consent::granted($user, 'marketing');   // true
 Consent::revoke($user, 'marketing');
-Consent::history($user, 'marketing');   // every event, newest first
+Consent::history($user, 'marketing');   // todos los eventos, del más reciente al más antiguo
 ```
 
-## The `HasDataRights` trait (Laravel)
+Un titular puede ser cualquier modelo de Eloquent **o** un correo, así que
+puedes registrar el consentimiento antes de que la persona tenga cuenta.
+
+## El trait `HasDataRights` (Laravel)
 
 ```php
 use Webrek\Arco\Laravel\Concerns\HasDataRights;
@@ -133,29 +140,30 @@ class User extends Authenticatable
 ```php
 $user->grantConsent('marketing', ['privacy_version' => 'v3']);
 $user->hasConsentedTo('marketing');
-$user->arcoRequests;     // their ARCO requests
-$user->consentRecords;   // their consent events
+$user->arcoRequests;     // sus solicitudes ARCO
+$user->consentRecords;   // sus eventos de consentimiento
 ```
 
-## Testing
+## Pruebas
 
 ```bash
 composer test
 ```
 
-The core suite (`tests/Unit`) runs with no framework, against in-memory
-repositories; the Laravel suite (`tests/Feature`) exercises the Eloquent bridge.
+La suite del núcleo (`tests/Unit`) corre sin framework, contra repositorios en
+memoria; la suite de Laravel (`tests/Feature`) ejercita el puente de Eloquent.
 
-## Contributing
+## Contribuir
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Run `make check` before opening a PR.
+Consulta [CONTRIBUTING.md](CONTRIBUTING.md). Corre `make check` antes de abrir un
+*pull request*.
 
-## Security
+## Seguridad
 
-Please report vulnerabilities through the
-[security advisory form](https://github.com/webrek/arco/security/advisories/new),
-not as public issues. See [SECURITY.md](SECURITY.md).
+Reporta vulnerabilidades a través del
+[formulario de avisos de seguridad](https://github.com/webrek/arco/security/advisories/new),
+no como *issues* públicos. Consulta [SECURITY.md](SECURITY.md).
 
-## License
+## Licencia
 
-The MIT License (MIT). See [LICENSE](LICENSE).
+Licencia MIT (MIT). Consulta [LICENSE](LICENSE).
