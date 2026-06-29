@@ -1,0 +1,12 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: 6
+    paths:
+        - src
+    excludePaths:
+        - vendor/*
+    ignoreErrors:
+        # HasDataRights is public API; its only users live in host apps / tests.
+        - identifier: trait.unused

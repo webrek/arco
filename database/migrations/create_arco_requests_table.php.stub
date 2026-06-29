@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function getConnection(): ?string
+    {
+        return config('arco.connection');
+    }
+
+    public function up(): void
+    {
+        Schema::create(config('arco.tables.requests', 'arco_requests'), function (Blueprint $table): void {
+            $table->uuid('id')->primary();
+            $table->nullableMorphs('subject');
+            $table->string('subject_name')->nullable();
+            $table->string('subject_email')->nullable();
+            $table->string('right');
+            $table->string('status')->default('pending');
+            $table->text('details')->nullable();
+            $table->timestamp('received_at');
+            $table->timestamp('due_at');
+            $table->timestamp('responded_at')->nullable();
+            $table->text('resolution')->nullable();
+            $table->timestamps();
+
+            $table->index(['status', 'due_at']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists(config('arco.tables.requests', 'arco_requests'));
+    }
+};
