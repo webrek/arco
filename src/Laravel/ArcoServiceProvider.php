@@ -57,6 +57,10 @@ class ArcoServiceProvider extends ServiceProvider
                 __DIR__ . '/../../database/migrations/create_consent_records_table.php.stub' => $this->migrationPath('create_consent_records_table'),
             ], 'arco-migrations');
 
+            $this->publishes([
+                __DIR__ . '/../../database/migrations/add_sequence_to_consent_records_table.php.stub' => $this->migrationPath('add_sequence_to_consent_records_table'),
+            ], 'arco-upgrade-migrations');
+
             $this->commands([
                 PendingRequestsCommand::class,
             ]);

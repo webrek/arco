@@ -38,21 +38,7 @@ abstract class TestCase extends Orchestra
             $table->index(['status', 'due_at']);
         });
 
-        Schema::create('consent_records', function (Blueprint $table): void {
-            $table->uuid('id')->primary();
-            $table->nullableMorphs('subject');
-            $table->string('subject_email')->nullable();
-            $table->string('purpose');
-            $table->boolean('granted');
-            $table->string('privacy_version')->nullable();
-            $table->string('source')->nullable();
-            $table->string('ip', 45)->nullable();
-            $table->text('user_agent')->nullable();
-            $table->timestamp('occurred_at');
-            $table->timestamps();
-            $table->index(['subject_email', 'purpose']);
-            $table->index('purpose');
-        });
+        (require __DIR__ . '/../database/migrations/create_consent_records_table.php.stub')->up();
     }
 
     protected function getPackageProviders($app): array

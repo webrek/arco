@@ -144,6 +144,39 @@ $user->arcoRequests;     // sus solicitudes ARCO
 $user->consentRecords;   // sus eventos de consentimiento
 ```
 
+## Actualizar una instalación existente
+
+Antes de desplegar esta versión, pausa los procesos que escriben consentimientos,
+respalda las tablas y publica **solo** la migración de actualización:
+
+```bash
+php artisan vendor:publish --tag=arco-upgrade-migrations
+php artisan migrate
+```
+
+No vuelvas a publicar las migraciones de creación de tablas en una instalación
+existente. Las instalaciones nuevas siguen usando `arco-migrations`, que ya
+incluye la secuencia. Si personalizas nombres, conserva `arco.tables.consents` y
+configura `arco.tables.consent_sequence` (por defecto `consent_record_sequence`)
+en la misma conexión.
+
+La secuencia se asigna dentro de la transacción que inserta el consentimiento.
+`latest()` e `history()` mantienen primero el orden por `occurred_at` y
+`created_at`; la secuencia resuelve los empates exactos. Insertar un evento
+histórico no reemplaza uno con una fecha de ocurrencia posterior.
+
+Los registros antiguos no contienen su orden real cuando ambos timestamps
+empatan. La migración conserva UUID, contenido y fechas, y usa el UUID como
+orden estable para esos empates. Revisa los sujetos con eventos contradictorios
+empatados y registra un nuevo evento correcto si corresponde: una migración no
+puede reconstruir información que nunca se guardó. El backfill trabaja por lotes.
+
+La migración de actualización no elimina la secuencia al hacer rollback, para
+conservar el orden registrado. Un rollback de código requiere mantener pausados
+los escritores antiguos: estos no saben asignar la nueva columna obligatoria.
+Planifica la reversión de aplicación y esquema conjuntamente; no borres la
+secuencia como parte de una reversión automática.
+
 ## Pruebas
 
 ```bash
