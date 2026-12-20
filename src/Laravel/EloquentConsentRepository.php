@@ -4,6 +4,7 @@ namespace Webrek\Arco\Laravel;
 
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use RuntimeException;
 use Webrek\Arco\ConsentRecord;
 use Webrek\Arco\Contracts\ConsentRepository;
 use Webrek\Arco\Laravel\Models\ConsentRecordModel;
@@ -27,7 +28,24 @@ class EloquentConsentRepository implements ConsentRepository
         $model->user_agent = $record->userAgent;
         $model->occurred_at = $record->occurredAt;
 
-        $model->save();
+        $connection = $model->getConnection();
+
+        $connection->transaction(function () use ($model, $connection): void {
+            // Updating the single counter row takes a write lock until the
+            // record commits, giving concurrent writers a persisted order.
+            $counter = $connection->table((string) config('arco.tables.consent_sequence', 'consent_record_sequence'))
+                ->where('id', 1);
+
+            if ($counter->increment('value') !== 1) {
+                throw new RuntimeException('The consent sequence is missing. Run the ARCO upgrade migration.');
+            }
+
+            $model->sequence = (int) $counter->value('value');
+
+            if (! $model->save()) {
+                throw new RuntimeException('The consent event was not saved.');
+            }
+        });
     }
 
     public function latest(Subject $subject, string $purpose): ?ConsentRecord
@@ -35,6 +53,7 @@ class EloquentConsentRepository implements ConsentRepository
         $model = $this->scope($subject, $purpose)
             ->orderByDesc('occurred_at')
             ->orderByDesc('created_at')
+            ->orderByDesc('sequence')
             ->first();
 
         return $model ? $this->toEntity($model) : null;
@@ -45,6 +64,7 @@ class EloquentConsentRepository implements ConsentRepository
         return $this->scope($subject, $purpose)
             ->orderByDesc('occurred_at')
             ->orderByDesc('created_at')
+            ->orderByDesc('sequence')
             ->get()
             ->map(fn (ConsentRecordModel $model): ConsentRecord => $this->toEntity($model))
             ->all();

@@ -2,6 +2,7 @@
 
 namespace Webrek\Arco\Laravel\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Webrek\Arco\ArcoRequest;
@@ -18,9 +19,9 @@ use Webrek\Arco\ArcoRequest;
  * @property string $right
  * @property string $status
  * @property string|null $details
- * @property \Carbon\CarbonInterface $received_at
- * @property \Carbon\CarbonInterface $due_at
- * @property \Carbon\CarbonInterface|null $responded_at
+ * @property CarbonInterface $received_at
+ * @property CarbonInterface $due_at
+ * @property CarbonInterface|null $responded_at
  * @property string|null $resolution
  */
 class ArcoRequestModel extends Model

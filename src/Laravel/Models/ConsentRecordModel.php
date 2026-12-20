@@ -2,6 +2,7 @@
 
 namespace Webrek\Arco\Laravel\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 
@@ -14,11 +15,12 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property string|null $subject_email
  * @property string $purpose
  * @property bool $granted
+ * @property int $sequence
  * @property string|null $privacy_version
  * @property string|null $source
  * @property string|null $ip
  * @property string|null $user_agent
- * @property \Carbon\CarbonInterface $occurred_at
+ * @property CarbonInterface $occurred_at
  */
 class ConsentRecordModel extends Model
 {
@@ -30,6 +32,7 @@ class ConsentRecordModel extends Model
 
     protected $casts = [
         'granted' => 'boolean',
+        'sequence' => 'integer',
         'occurred_at' => 'datetime',
     ];
 

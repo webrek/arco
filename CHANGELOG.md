@@ -6,6 +6,15 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- Persist a transactionally allocated consent sequence to break identical timestamp ties consistently in latest/history queries.
+- Roll back sequence allocation and fail the operation when a model event cancels a consent insert.
+
+### Added
+
+- An `arco-upgrade-migrations` migration for existing installations, with a deterministic legacy backfill and deployment guidance. New installations receive the sequence schema through `arco-migrations`.
+
 ## [1.0.0] - 2026-06-29
 
 ### Added

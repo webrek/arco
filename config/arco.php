@@ -16,6 +16,7 @@ return [
     'tables' => [
         'requests' => 'arco_requests',
         'consents' => 'consent_records',
+        'consent_sequence' => 'consent_record_sequence',
     ],
 
     /*
